@@ -63,6 +63,9 @@ func (b *Broker) Unsubscribe(s *Subscriber, topics ...string) {
 			continue
 		}
 		delete(b.topics[topic], s.id)
+		if len(b.topics[topic]) == 0 {
+			delete(b.topics, topic)
+		}
 		b.tLock.Unlock()
 		s.RemoveTopic(topic)
 	}
@@ -108,11 +111,10 @@ func (b *Broker) Subscribers(topic string) int {
 // GetTopics Returns a slice of topics
 func (b *Broker) GetTopics() []string {
 	b.tLock.RLock()
-	brokerTopics := b.topics
-	b.tLock.RUnlock()
+	defer b.tLock.RUnlock()
 
-	topics := []string{}
-	for topic := range brokerTopics {
+	topics := make([]string, 0, len(b.topics))
+	for topic := range b.topics {
 		topics = append(topics, topic)
 	}
 
